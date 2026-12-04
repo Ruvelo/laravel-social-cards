@@ -1,0 +1,83 @@
+{
+    "name": "ruvelo/laravel-social-cards",
+    "description": "Share images for your Laravel pages: one Blade tag adds the Open Graph and X card tags, and a 1200×630 PNG is drawn from a simple template with GD. No headless browser.",
+    "keywords": [
+        "laravel",
+        "open-graph",
+        "og-image",
+        "twitter-card",
+        "social-cards",
+        "social-image",
+        "gd"
+    ],
+    "license": "MIT",
+    "type": "library",
+    "homepage": "https://github.com/Ruvelo/laravel-social-cards",
+    "authors": [
+        {
+            "name": "François Bultez",
+            "homepage": "https://github.com/francoisbultez",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "ext-gd": "*",
+        "laravel/framework": "^12.4.1|^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.13",
+        "laravel/pint": "^1.32",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "suggest": {
+        "ext-imagick": "Draw cards with ImageMagick instead of GD (SOCIAL_CARDS_DRIVER=imagick)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ruvelo\\SocialCards\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ruvelo\\SocialCards\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Ruvelo\\SocialCards\\SocialCardsServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ],
+        "samples": "php demo/samples.php art"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "support": {
+        "issues": "https://github.com/Ruvelo/laravel-social-cards/issues",
+        "source": "https://github.com/Ruvelo/laravel-social-cards"
+    },
+    "scripts-descriptions": {
+        "test": "Run the test suite",
+        "lint": "Check code style",
+        "format": "Fix code style",
+        "analyse": "Run static analysis",
+        "check": "Lint, analyse and test: what CI runs",
+        "samples": "Draw the sample cards in art/ with the package itself"
+    }
+}
