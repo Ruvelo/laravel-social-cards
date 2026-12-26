@@ -33,6 +33,41 @@ class FontTest extends TestCase
         $this->assertStringStartsWith('Inter-Regular.ttf:', $font->fingerprint());
     }
 
+    public function test_the_fingerprint_follows_the_contents_not_the_modification_time(): void
+    {
+        $path = sys_get_temp_dir().'/social-cards-'.uniqid().'.ttf';
+        copy(Theme::BUNDLED_REGULAR, $path);
+
+        try {
+            Font::flush();
+            $before = Font::load($path)->fingerprint();
+
+            touch($path, time() + 86400);
+            clearstatcache();
+            Font::flush();
+            $this->assertSame($before, Font::load($path)->fingerprint(), 'A fresh deploy of the same file keeps the cards.');
+
+            file_put_contents($path, 'x', FILE_APPEND);
+            Font::flush();
+            $this->assertNotSame($before, Font::load($path)->fingerprint());
+        } finally {
+            @unlink($path);
+            Font::flush();
+        }
+    }
+
+    public function test_the_fingerprint_does_not_parse_the_font(): void
+    {
+        Font::flush();
+        $font = Font::load(Theme::BUNDLED_BOLD);
+        $font->fingerprint();
+
+        $this->assertFalse((new \ReflectionProperty(Font::class, 'parsed'))->getValue($font));
+
+        $font->covers('A');
+        $this->assertTrue((new \ReflectionProperty(Font::class, 'parsed'))->getValue($font));
+    }
+
     public function test_a_missing_font_is_explained(): void
     {
         $this->expectException(InvalidCard::class);

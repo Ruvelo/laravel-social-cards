@@ -48,6 +48,24 @@ class MetaTagsTest extends TestCase
         $this->assertSame($url, SocialCards::url(Card::make('  Hello ')));
     }
 
+    public function test_a_fresh_deploy_of_the_same_logo_keeps_the_keys(): void
+    {
+        $logo = sys_get_temp_dir().'/social-cards-logo-'.uniqid().'.png';
+        copy($this->fixture('logo.png'), $logo);
+        config(['social-cards.logo' => $logo]);
+
+        try {
+            $key = SocialCards::key(Card::make('Hello'));
+
+            touch($logo, time() + 86400);
+            clearstatcache();
+
+            $this->assertSame($key, SocialCards::key(Card::make('Hello')));
+        } finally {
+            @unlink($logo);
+        }
+    }
+
     public function test_text_is_escaped_and_cleaned(): void
     {
         $html = Blade::render('<x-social-cards::meta :title="$title" :description="$description" />', [

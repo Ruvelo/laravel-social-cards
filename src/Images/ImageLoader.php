@@ -37,7 +37,64 @@ class ImageLoader
      */
     public function load(string $source, bool $trusted = false): Image
     {
-        $source = trim($source);
+        $image = $this->read(trim($source), $trusted);
+
+        self::assertFitsInMemory($image, 'The image '.trim($source));
+
+        return $image;
+    }
+
+    /**
+     * GD decodes an image into PHP's memory, about 5 bytes a pixel: refuse
+     * one that would go past `memory_limit` (a fatal error) so the card is
+     * drawn without it instead. Imagick keeps pixels outside PHP's limit.
+     *
+     * @throws InvalidImage
+     */
+    public static function assertFitsInMemory(Image $image, string $source = 'The image'): void
+    {
+        if (strtolower((string) config('social-cards.driver', 'gd')) !== 'gd') {
+            return;
+        }
+
+        $limit = self::bytes((string) ini_get('memory_limit'));
+
+        if ($limit <= 0) {
+            return;
+        }
+
+        $needed = $image->width * $image->height * 5;
+        $free = $limit - memory_get_usage();
+
+        if ($needed > $free) {
+            throw new InvalidImage(sprintf(
+                '%s is %d×%d: decoding it needs about %d MB, more than the %d MB PHP\'s memory_limit leaves. Use a smaller image, lower social-cards.images.max_pixels or raise memory_limit.',
+                $source, $image->width, $image->height, (int) ceil($needed / 1048576), max(0, intdiv($free, 1048576)),
+            ));
+        }
+    }
+
+    /** A php.ini size ("128M", "1G", "-1") in bytes; 0 or less means no limit. */
+    private static function bytes(string $value): int
+    {
+        $value = trim($value);
+
+        if ($value === '' || $value === '-1') {
+            return -1;
+        }
+
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+
+    private function read(string $source, bool $trusted): Image
+    {
 
         if ($source === '' || str_contains($source, "\0")) {
             throw new ImageNotAllowed('The image source is empty.');

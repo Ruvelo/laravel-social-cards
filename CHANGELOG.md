@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-26
+
+### Fixed
+
+- Card keys included the font and logo files' modification times, so every fresh deploy (a new checkout, a container build) gave every card a new URL and drew it again. Keys now use the files' contents: a hash for your own fonts and logo (once per process), the size for the bundled Inter fonts, which only change with a release. **Every key changes once with this release**; cards are drawn again on first request, and `php artisan social-cards:clear` removes the old files.
+- Building a card URL (every page with `<x-social-cards::meta>`) parsed both Inter fonts just to fingerprint them. Fonts are now parsed only when a card is drawn.
+- With the GD driver, an image within `images.max_pixels` could still need more memory to decode (about 5 bytes a pixel: 25 million pixels is about 120 MB) than `memory_limit` allows, a fatal error. Such an image is now refused with a clear message before decoding, and the card is drawn without it (the reason is logged).
+- A flaky test that tampered with a signature by appending `0`, which sometimes left it unchanged.
+
 ## [1.0.0] - 2026-12-04
 
 First release.
@@ -28,5 +37,6 @@ First release.
 - `SocialCardGenerated` and `SocialCardsCleared` events; `InvalidCard`, `UnknownTemplate`, `ImageNotAllowed`, `InvalidImage` and `RenderingFailed` exceptions.
 - Laravel Boost guidelines in `resources/boost/guidelines/core.blade.php`.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-social-cards/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-social-cards/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Ruvelo/laravel-social-cards/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Ruvelo/laravel-social-cards/releases/tag/v1.0.0

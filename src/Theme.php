@@ -22,6 +22,13 @@ final class Theme
 
     public const string BUNDLED_BOLD = __DIR__.'/../resources/fonts/Inter-SemiBold.ttf';
 
+    /**
+     * Logo file hashes, once per process.
+     *
+     * @var array<string, string>
+     */
+    private static array $hashes = [];
+
     private ?Image $logoImage = null;
 
     private bool $logoLoaded = false;
@@ -150,9 +157,11 @@ final class Theme
     {
         $logo = $this->logo;
 
+        // The logo's contents, not its modification time, so a fresh deploy
+        // of the same file keeps every card.
         if ($logo !== null && ! preg_match('#^https?://#i', $logo)) {
             $path = is_file($logo) ? $logo : public_path(ltrim($logo, '/'));
-            $logo .= is_file($path) ? ':'.filesize($path).':'.filemtime($path) : '';
+            $logo .= is_file($path) ? ':'.(self::$hashes[$path] ??= (string) hash_file('xxh128', $path)) : '';
         }
 
         return [
