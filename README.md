@@ -18,6 +18,8 @@
 
 The image people see when your pages are shared on social networks and in chats, drawn in PHP from a simple template: no headless browser, no Node, nothing to install.
 
+Built to [the Ruvelo Five](https://ruvelo.github.io/#five): compact, correct, clear, complete, customisable.
+
 <img src="art/simple.png" alt="A share card: the site's mark and name, a large title, a description and the domain, on white with a thin ultramarine stripe">
 
 ## Quick start
@@ -303,7 +305,7 @@ $card->withTitle('…')->withImage('…')->withTemplate('image')->withData([...]
 SocialCards::url($card);         // the signed image URL, for og:image
 SocialCards::generate($card);    // draw and store now, unless stored; returns the path on the disk
 SocialCards::render($card);      // the PNG bytes, nothing stored
-SocialCards::key($card);         // the content hash it's stored under
+SocialCards::key($card);         // the content hash it's stored under (card, template, theme, the logo's and fonts' contents, driver)
 SocialCards::path($card);        // social-cards/ab/ab12….png
 SocialCards::forget($card);      // delete its stored image
 SocialCards::clear(days: 90);    // delete stored cards; returns how many
@@ -398,7 +400,7 @@ php artisan vendor:publish --tag=social-cards-config
 | `images.remote.enabled` | `false` (`SOCIAL_CARDS_REMOTE_IMAGES`) | Fetch images from listed hosts |
 | `images.remote.hosts` | `[]` | Exact hosts, or `*.example.com` |
 | `images.remote.timeout` | `5` | Seconds |
-| `images.max_bytes`, `images.max_pixels` | 5 MB, 25 000 000 | Larger images are refused |
+| `images.max_bytes`, `images.max_pixels` | 5 MB, 25 000 000 | Larger images are refused. With GD, an image is also left out when decoding it (about 5 bytes a pixel) would go past PHP's `memory_limit` |
 | `limits.title`, `.description` | `200`, `300` | Characters; longer text is cut at a word |
 | `limits.image`, `.data` | `2048`, `20` | Image source length; number of data values |
 | `pregenerate.enabled` | `true` (`SOCIAL_CARDS_PREGENERATE`) | Draw cards when `GeneratesSocialCard` models are saved |
@@ -406,7 +408,9 @@ php artisan vendor:publish --tag=social-cards-config
 
 ## Upgrading
 
-First release: nothing to upgrade yet. Future upgrade notes go here.
+### To 1.0.1
+
+Nothing to do. Card keys now use the logo's and fonts' contents instead of their modification times, so every card URL changes once after the upgrade and each card is drawn again the first time it's asked for. After that, deploys that don't change the files keep the same keys. Run `php artisan social-cards:clear` to remove the old files.
 
 ## Contributing
 

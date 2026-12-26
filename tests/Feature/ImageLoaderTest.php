@@ -151,6 +151,32 @@ class ImageLoaderTest extends TestCase
         $this->assertRefused($this->fixture('logo.png'), ImageNotAllowed::class);
     }
 
+    public function test_an_image_gd_could_not_decode_within_memory_limit_is_refused(): void
+    {
+        // Only the header is read before decoding, so a 4000×4000 header is enough.
+        $path = tempnam(sys_get_temp_dir(), 'card').'.png';
+        file_put_contents($path, "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.pack('NN', 4000, 4000)."\x08\x06\x00\x00\x00".str_repeat("\x00", 8));
+        $limit = (string) ini_get('memory_limit');
+
+        try {
+            ini_set('memory_limit', (string) (memory_get_usage() + 32 * 1024 * 1024));
+
+            try {
+                $this->loader()->load($path, trusted: true);
+                $this->fail('The image should be refused.');
+            } catch (InvalidImage $e) {
+                $this->assertStringContainsString('4000×4000: decoding it needs about 77 MB', $e->getMessage());
+                $this->assertStringContainsString('memory_limit', $e->getMessage());
+            }
+
+            config(['social-cards.driver' => 'imagick']);
+            $this->assertSame(4000, $this->loader()->load($path, trusted: true)->width, 'Imagick keeps pixels outside PHP\'s limit.');
+        } finally {
+            ini_set('memory_limit', $limit);
+            @unlink($path);
+        }
+    }
+
     /** @param  list<string>  $hosts */
     private function allowRemote(array $hosts): void
     {

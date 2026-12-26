@@ -36,6 +36,10 @@ final class Font
 
     private float $descent = 0.24;
 
+    private bool $parsed = false;
+
+    private ?string $fingerprint = null;
+
     private function __construct(public readonly string $path) {}
 
     public static function load(string $path): self
@@ -46,7 +50,8 @@ final class Font
             throw new InvalidCard("The font file {$path} doesn't exist or can't be read.");
         }
 
-        return self::$loaded[$real] ??= (new self($real))->parse();
+        // Parsed on first use: building a card URL only needs the fingerprint.
+        return self::$loaded[$real] ??= new self($real);
     }
 
     public static function flush(): void
@@ -57,6 +62,8 @@ final class Font
     /** Whether the font has a glyph for this character. */
     public function covers(string $character): bool
     {
+        $this->parse();
+
         if ($this->coversEverything) {
             return true;
         }
@@ -89,23 +96,46 @@ final class Font
     /** Height above the baseline, as a fraction of the font size. */
     public function ascent(): float
     {
+        $this->parse();
+
         return $this->ascent;
     }
 
     /** Depth below the baseline, as a fraction of the font size. */
     public function descent(): float
     {
+        $this->parse();
+
         return $this->descent;
     }
 
-    /** A fingerprint that changes when the file does, for cache keys. */
+    /**
+     * A fingerprint that changes when the file's contents do, for cache
+     * keys: never the modification time, so a fresh deploy of the same font
+     * keeps every card. The bundled fonts only change with a release, so
+     * their size is enough; other fonts are hashed, once per process.
+     */
     public function fingerprint(): string
     {
-        return basename($this->path).':'.(string) @filesize($this->path).':'.(string) @filemtime($this->path);
+        if ($this->fingerprint !== null) {
+            return $this->fingerprint;
+        }
+
+        $bundled = realpath(dirname(__DIR__, 2).'/resources/fonts');
+        $name = basename($this->path);
+
+        return $this->fingerprint = $bundled !== false && dirname($this->path) === $bundled
+            ? $name.':'.(string) @filesize($this->path)
+            : $name.':'.(string) @hash_file('xxh128', $this->path);
     }
 
-    private function parse(): self
+    private function parse(): void
     {
+        if ($this->parsed) {
+            return;
+        }
+
+        $this->parsed = true;
         $data = (string) file_get_contents($this->path);
         $tables = $this->tables($data);
 
@@ -114,7 +144,7 @@ final class Font
             // everything rather than refuse to draw.
             $this->coversEverything = true;
 
-            return $this;
+            return;
         }
 
         if (isset($tables['head'], $tables['hhea'])) {
@@ -127,8 +157,6 @@ final class Font
         }
 
         $this->readCmap($data, $tables['cmap']);
-
-        return $this;
     }
 
     /** @return array<string, int>|null table tag => offset */

@@ -60,7 +60,8 @@ class CardRouteTest extends TestCase
         $url = SocialCards::url(Card::make('Signed'));
 
         $this->get(preg_replace('/&signature=.*$/', '', $url))->assertForbidden();
-        $this->get(substr($url, 0, -1).'0')->assertForbidden();
+        // Change the signature's last character (to something it isn't).
+        $this->get(substr($url, 0, -1).(str_ends_with($url, '0') ? '1' : '0'))->assertForbidden();
 
         $other = SocialCards::encode(Card::make('Something the app never described'));
         $this->get((string) preg_replace('/card=[^&]+/', 'card='.$other, $url))->assertForbidden();

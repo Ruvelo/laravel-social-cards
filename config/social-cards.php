@@ -141,7 +141,9 @@ return [
     | followed, and downloads stop at `max_bytes`.
     |
     | `max_pixels` refuses images whose header claims more pixels, before
-    | they're decoded.
+    | they're decoded. With GD, an image that would need more memory to
+    | decode (about 5 bytes a pixel) than `memory_limit` leaves is refused
+    | too, and the card is drawn without it.
     |
     */
 
